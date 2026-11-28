@@ -59,6 +59,14 @@ BorderSurface {
   property real retroLeft: 1
   NumberAnimation on retroLeft { running: root.retro; paused: running && root.hovered; to: 0; duration: 6000 }
   readonly property string sandFont: Qt.fontFamilies().indexOf("Terminess Nerd Font") !== -1 ? "Terminess Nerd Font" : "monospace"
+  // quest (райс Quest, свой): окно-диалог ролевой игры — QuestWin, слева портрет в рамке (значок приложения, без него —
+  // герой), сверху «ПРИЛОЖЕНИЕ · ВРЕМЯ» золотом курсора, заголовок, текст печатается по букве, в конце мигает ▼;
+  // critical — рамка красным. Своя вёрстка вместо mainColumn.
+  property bool quest: false
+  QuestPal { id: qp }
+  property int typed: 0
+  readonly property string questText: sanitizedBody.length ? sanitizedBody : ""
+  NumberAnimation on typed { running: root.quest && root.questText.length > 0; from: 0; to: root.questText.length; duration: Math.min(2400, root.questText.length * 28) }
   readonly property color ink: nier ? "#2e2a1f" : sand ? Qt.darker(Commons.Color.accent, 1.55) : Commons.Color.notifications.text
 
   // System monospace font injected by the container.
@@ -100,16 +108,76 @@ BorderSurface {
   implicitWidth: Style.space(380)
   // Add vertical border insets so mainColumn (inset by border on top/left/right)
   // doesn't push content under the bottom edge.
-  implicitHeight: mainColumn.implicitHeight + borderTop + borderBottom
+  implicitHeight: quest ? Math.max(96, questCol.implicitHeight + 34) : mainColumn.implicitHeight + borderTop + borderBottom
   radius: cornerRadius
-  color: retro ? Util.alpha(Commons.Color.background, 0.94) : hud ? Util.alpha(Commons.Color.background, 0.78) : nier ? "#d6cfb5" : dotmatrix ? DotMatrix.Palette.bg : sand ? Qt.tint(Commons.Color.accent, Qt.rgba(1, 1, 1, 0.45)) : (flat ? Util.alpha(Commons.Color.notifications.text, 0.06) : Commons.Color.notifications.background)
-  borderSpec: retro ? Border.flat(Util.alpha(hudAcc, 0.45), 1) : hud ? Border.flat(Util.alpha(hudAcc, 0.35), 1) : nier ? Border.flat("#463f2e", 1) : dotmatrix
+  color: quest ? "transparent" : retro ? Util.alpha(Commons.Color.background, 0.94) : hud ? Util.alpha(Commons.Color.background, 0.78) : nier ? "#d6cfb5" : dotmatrix ? DotMatrix.Palette.bg : sand ? Qt.tint(Commons.Color.accent, Qt.rgba(1, 1, 1, 0.45)) : (flat ? Util.alpha(Commons.Color.notifications.text, 0.06) : Commons.Color.notifications.background)
+  borderSpec: quest ? Border.flat("transparent", 0) : retro ? Border.flat(Util.alpha(hudAcc, 0.45), 1) : hud ? Border.flat(Util.alpha(hudAcc, 0.35), 1) : nier ? Border.flat("#463f2e", 1) : dotmatrix
     ? Border.flat(hovered ? DotMatrix.Palette.muted : DotMatrix.Palette.line, 1)
     : sand ? Border.flat(hovered ? Qt.darker(Commons.Color.accent, 1.1) : Qt.tint(Commons.Color.accent, Qt.rgba(1, 1, 1, 0.22)), 2)
     : (flat ? ({ color: "transparent", widths: cardBorderSpec.widths, gradient: null }) : cardBorderSpec)
-  clip: true
+  clip: !quest
 
   HoverHandler { id: hoverTracker }
+  // quest: окно-диалог и своя вёрстка
+  QuestWin {
+    visible: root.quest
+    anchors.fill: parent
+    pal: qp
+    pad: 0
+    lit: root.hovered
+    Rectangle { visible: root.urgency === 2; anchors.fill: parent; anchors.margins: -3; color: "transparent"; border.width: 2; border.color: qp.red; radius: qp.radius; antialiasing: false }
+  }
+  Item {
+    visible: root.quest
+    anchors.fill: parent
+    anchors.margins: 14
+    z: 4
+    Rectangle {
+      id: questPortrait
+      width: 60; height: 60
+      color: qp.alpha(qp.ink, 0.45); border.width: 2; border.color: qp.frame2; antialiasing: false
+      Image {
+        anchors.fill: parent; anchors.margins: 6
+        source: root.hasSmallIcon ? root.smallIconSource : qp.sprite("hero")
+        smooth: root.hasSmallIcon
+        fillMode: Image.PreserveAspectFit
+        sourceSize.width: root.hasSmallIcon ? 24 : 16
+      }
+    }
+    Column {
+      id: questCol
+      x: questPortrait.width + 14
+      width: parent.width - x - 18
+      spacing: 6
+      Text {
+        width: parent.width; elide: Text.ElideRight
+        text: (root.app || "весть").toUpperCase() + (root.timestamp > 0 ? " · " + Qt.formatTime(new Date(root.timestamp), "HH:mm") : "")
+        color: root.urgency === 2 ? qp.red : qp.hi
+        font.family: qp.font(8); font.pixelSize: qp.size(8)
+      }
+      Text {
+        width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
+        text: root.summary
+        color: qp.text
+        font.family: qp.body; font.pixelSize: 18; font.bold: true
+      }
+      Text {
+        visible: root.questText.length > 0
+        width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 4; elide: Text.ElideRight
+        text: root.questText.slice(0, root.typed) + (root.typed >= root.questText.length && questBlink.on ? " ▼" : "  ")
+        color: qp.text
+        font.family: qp.body; font.pixelSize: 16
+        Timer { id: questBlink; property bool on: true; interval: 500; repeat: true; running: root.quest && root.visible; onTriggered: on = !on }
+      }
+    }
+    Text {
+      anchors.right: parent.right; anchors.top: parent.top
+      text: "✕"
+      color: questClose.containsMouse ? qp.hi : qp.dim
+      font.family: qp.body; font.pixelSize: 16
+      MouseArea { id: questClose; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.closeRequested() }
+    }
+  }
   Rectangle { visible: root.nier; x: 1; y: 1; width: 3; height: root.height - 2; color: root.nierAcc; z: 5 }
   // crt: полоска-таймер акцентом внизу
   Rectangle { visible: root.retro; x: root.modern ? 22 : 10; y: root.height - (root.modern ? 10 : 8); width: (root.width - (root.modern ? 44 : 20)) * root.retroLeft; height: 3; radius: root.modern ? 1.5 : 0; color: root.hudAcc; z: 5 }
@@ -143,6 +211,7 @@ BorderSurface {
 
   ColumnLayout {
     id: mainColumn
+    visible: !root.quest
     // Inset by the card border so the content doesn't paint over the card's
     // outer border.
     anchors.top: parent.top
