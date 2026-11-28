@@ -64,6 +64,11 @@ BorderSurface {
   // critical — рамка красным. Своя вёрстка вместо mainColumn.
   property bool quest: false
   QuestPal { id: qp }
+  // room (райс Cozy Room, свой): записка на скотче — RoomNote с наклоном от времени (у каждой свой), значок приложения
+  // наклеенной картинкой, «приложение · время», заголовок и текст чернилами бумаги; critical — красный скотч.
+  property bool room: false
+  RoomPal { id: rmp }
+  readonly property real roomTilt: ((Math.floor(timestamp / 1000) % 7) - 3) * 0.6
   property int typed: 0
   readonly property string questText: sanitizedBody.length ? sanitizedBody : ""
   NumberAnimation on typed { running: root.quest && root.questText.length > 0; from: 0; to: root.questText.length; duration: Math.min(2400, root.questText.length * 28) }
@@ -108,16 +113,75 @@ BorderSurface {
   implicitWidth: Style.space(380)
   // Add vertical border insets so mainColumn (inset by border on top/left/right)
   // doesn't push content under the bottom edge.
-  implicitHeight: quest ? Math.max(96, questCol.implicitHeight + 34) : mainColumn.implicitHeight + borderTop + borderBottom
+  implicitHeight: room ? Math.max(84, roomCol.implicitHeight + 40) : quest ? Math.max(96, questCol.implicitHeight + 34) : mainColumn.implicitHeight + borderTop + borderBottom
   radius: cornerRadius
-  color: quest ? "transparent" : retro ? Util.alpha(Commons.Color.background, 0.94) : hud ? Util.alpha(Commons.Color.background, 0.78) : nier ? "#d6cfb5" : dotmatrix ? DotMatrix.Palette.bg : sand ? Qt.tint(Commons.Color.accent, Qt.rgba(1, 1, 1, 0.45)) : (flat ? Util.alpha(Commons.Color.notifications.text, 0.06) : Commons.Color.notifications.background)
-  borderSpec: quest ? Border.flat("transparent", 0) : retro ? Border.flat(Util.alpha(hudAcc, 0.45), 1) : hud ? Border.flat(Util.alpha(hudAcc, 0.35), 1) : nier ? Border.flat("#463f2e", 1) : dotmatrix
+  color: quest || room ? "transparent" : retro ? Util.alpha(Commons.Color.background, 0.94) : hud ? Util.alpha(Commons.Color.background, 0.78) : nier ? "#d6cfb5" : dotmatrix ? DotMatrix.Palette.bg : sand ? Qt.tint(Commons.Color.accent, Qt.rgba(1, 1, 1, 0.45)) : (flat ? Util.alpha(Commons.Color.notifications.text, 0.06) : Commons.Color.notifications.background)
+  borderSpec: quest || room ? Border.flat("transparent", 0) : retro ? Border.flat(Util.alpha(hudAcc, 0.45), 1) : hud ? Border.flat(Util.alpha(hudAcc, 0.35), 1) : nier ? Border.flat("#463f2e", 1) : dotmatrix
     ? Border.flat(hovered ? DotMatrix.Palette.muted : DotMatrix.Palette.line, 1)
     : sand ? Border.flat(hovered ? Qt.darker(Commons.Color.accent, 1.1) : Qt.tint(Commons.Color.accent, Qt.rgba(1, 1, 1, 0.22)), 2)
     : (flat ? ({ color: "transparent", widths: cardBorderSpec.widths, gradient: null }) : cardBorderSpec)
-  clip: !quest
+  clip: !quest && !room
 
   HoverHandler { id: hoverTracker }
+  // room: записка и своя вёрстка
+  RoomNote {
+    visible: root.room
+    anchors.fill: parent
+    anchors.margins: 8
+    pal: rmp
+    tilt: root.roomTilt
+    pad: 12
+    fill: root.hovered ? rmp.mix(rmp.paper, rmp.lamp, 0.12) : rmp.paper
+    Rectangle {   // скотч важной — красный поверх обычного
+      visible: root.urgency === 2
+      width: 70; height: 16; y: -20
+      anchors.horizontalCenter: parent.horizontalCenter
+      color: rmp.alpha(rmp.red, 0.75); antialiasing: false
+    }
+    Rectangle {
+      id: roomPic
+      width: 44; height: 44; rotation: -4
+      color: rmp.wood; border.width: 1; border.color: rmp.ink; antialiasing: false
+      Image {
+        anchors.fill: parent; anchors.margins: 5
+        source: root.hasSmallIcon ? root.smallIconSource : rmp.sprite("note")
+        smooth: root.hasSmallIcon
+        fillMode: Image.PreserveAspectFit
+      }
+    }
+    Column {
+      id: roomCol
+      x: roomPic.width + 12
+      width: parent.width - x - 20
+      spacing: 3
+      Text {
+        width: parent.width; elide: Text.ElideRight
+        text: (root.app || "записка") + (root.timestamp > 0 ? " · " + Qt.formatTime(new Date(root.timestamp), "HH:mm") : "")
+        color: root.urgency === 2 ? rmp.red : rmp.alpha(rmp.paperink, 0.6)
+        font.family: rmp.font; font.pixelSize: 13
+      }
+      Text {
+        width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
+        text: root.summary
+        color: rmp.paperink
+        font.family: rmp.font; font.pixelSize: 18; font.bold: true
+      }
+      Text {
+        visible: root.sanitizedBody.length > 0
+        width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 4; elide: Text.ElideRight
+        text: root.sanitizedBody
+        color: rmp.paperink
+        font.family: rmp.font; font.pixelSize: 15
+      }
+    }
+    Text {
+      anchors.right: parent.right; anchors.top: parent.top
+      text: "✕"
+      color: roomClose.containsMouse ? rmp.red : rmp.alpha(rmp.paperink, 0.5)
+      font.family: rmp.font; font.pixelSize: 15
+      MouseArea { id: roomClose; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.closeRequested() }
+    }
+  }
   // quest: окно-диалог и своя вёрстка
   QuestWin {
     visible: root.quest
@@ -211,7 +275,7 @@ BorderSurface {
 
   ColumnLayout {
     id: mainColumn
-    visible: !root.quest
+    visible: !root.quest && !root.room
     // Inset by the card border so the content doesn't paint over the card's
     // outer border.
     anchors.top: parent.top
