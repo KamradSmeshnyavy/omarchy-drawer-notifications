@@ -68,6 +68,12 @@ BorderSurface {
   // наклеенной картинкой, «приложение · время», заголовок и текст чернилами бумаги; critical — красный скотч.
   property bool room: false
   RoomPal { id: rmp }
+  // handheld (райс Handheld, свой): перевёрнутая плашка экрана консоли — фон цвета текста, мигающий «!» в клетке,
+  // «ПРИЛОЖЕНИЕ · ВРЕМЯ», заголовок и текст цветом фона экрана; critical — рамка в два слоя.
+  property bool handheld: false
+  HhPal { id: hhp }
+  property bool hhBlink: true
+  Timer { interval: 500; repeat: true; running: root.handheld && root.visible; onTriggered: root.hhBlink = !root.hhBlink }
   readonly property real roomTilt: ((Math.floor(timestamp / 1000) % 7) - 3) * 0.6
   property int typed: 0
   readonly property string questText: sanitizedBody.length ? sanitizedBody : ""
@@ -113,16 +119,46 @@ BorderSurface {
   implicitWidth: Style.space(380)
   // Add vertical border insets so mainColumn (inset by border on top/left/right)
   // doesn't push content under the bottom edge.
-  implicitHeight: room ? Math.max(84, roomCol.implicitHeight + 40) : quest ? Math.max(96, questCol.implicitHeight + 34) : mainColumn.implicitHeight + borderTop + borderBottom
+  implicitHeight: handheld ? Math.max(70, hhCol.implicitHeight + 28) : room ? Math.max(84, roomCol.implicitHeight + 40) : quest ? Math.max(96, questCol.implicitHeight + 34) : mainColumn.implicitHeight + borderTop + borderBottom
   radius: cornerRadius
-  color: quest || room ? "transparent" : retro ? Util.alpha(Commons.Color.background, 0.94) : hud ? Util.alpha(Commons.Color.background, 0.78) : nier ? "#d6cfb5" : dotmatrix ? DotMatrix.Palette.bg : sand ? Qt.tint(Commons.Color.accent, Qt.rgba(1, 1, 1, 0.45)) : (flat ? Util.alpha(Commons.Color.notifications.text, 0.06) : Commons.Color.notifications.background)
-  borderSpec: quest || room ? Border.flat("transparent", 0) : retro ? Border.flat(Util.alpha(hudAcc, 0.45), 1) : hud ? Border.flat(Util.alpha(hudAcc, 0.35), 1) : nier ? Border.flat("#463f2e", 1) : dotmatrix
+  color: quest || room || handheld ? "transparent" : retro ? Util.alpha(Commons.Color.background, 0.94) : hud ? Util.alpha(Commons.Color.background, 0.78) : nier ? "#d6cfb5" : dotmatrix ? DotMatrix.Palette.bg : sand ? Qt.tint(Commons.Color.accent, Qt.rgba(1, 1, 1, 0.45)) : (flat ? Util.alpha(Commons.Color.notifications.text, 0.06) : Commons.Color.notifications.background)
+  borderSpec: quest || room || handheld ? Border.flat("transparent", 0) : retro ? Border.flat(Util.alpha(hudAcc, 0.45), 1) : hud ? Border.flat(Util.alpha(hudAcc, 0.35), 1) : nier ? Border.flat("#463f2e", 1) : dotmatrix
     ? Border.flat(hovered ? DotMatrix.Palette.muted : DotMatrix.Palette.line, 1)
     : sand ? Border.flat(hovered ? Qt.darker(Commons.Color.accent, 1.1) : Qt.tint(Commons.Color.accent, Qt.rgba(1, 1, 1, 0.22)), 2)
     : (flat ? ({ color: "transparent", widths: cardBorderSpec.widths, gradient: null }) : cardBorderSpec)
-  clip: !quest && !room
+  clip: !quest && !room && !handheld
 
   HoverHandler { id: hoverTracker }
+  // handheld: перевёрнутая плашка и своя вёрстка
+  Rectangle {
+    visible: root.handheld
+    anchors.fill: parent
+    color: hhp.ink
+    border.width: root.urgency === 2 ? 3 : 0; border.color: hhp.bg
+    antialiasing: false
+    Rectangle { x: 6; y: 6; width: parent.width - 12; height: parent.height - 12; color: "transparent"; border.width: 1; border.color: hhp.alpha(hhp.bg, 0.5); antialiasing: false }
+    Rectangle {
+      id: hhBang
+      x: 14; y: 14; width: 30; height: 30
+      color: root.hhBlink ? hhp.bg : "transparent"; border.width: 2; border.color: hhp.bg; antialiasing: false
+      Text { anchors.centerIn: parent; text: "!"; color: root.hhBlink ? hhp.ink : hhp.bg; font.family: hhp.title; font.pixelSize: 16 }
+    }
+    Column {
+      id: hhCol
+      x: 56; y: 14
+      width: parent.width - x - 30
+      spacing: 4
+      Text { width: parent.width; elide: Text.ElideRight; text: (root.app || "SYSTEM").toUpperCase() + (root.timestamp > 0 ? " · " + Qt.formatTime(new Date(root.timestamp), "HH:mm") : ""); color: hhp.alpha(hhp.bg, 0.7); font.family: hhp.title; font.pixelSize: 8 }
+      Text { width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; text: root.summary; color: hhp.bg; font.family: hhp.mono; font.pixelSize: 17; font.bold: true }
+      Text { visible: root.sanitizedBody.length > 0; width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 4; elide: Text.ElideRight; text: root.sanitizedBody; color: hhp.bg; font.family: hhp.mono; font.pixelSize: 14 }
+    }
+    Text {
+      anchors.right: parent.right; anchors.rightMargin: 12; y: 10
+      text: "✕"; color: hhClose.containsMouse ? hhp.bg : hhp.alpha(hhp.bg, 0.6)
+      font.family: hhp.mono; font.pixelSize: 15
+      MouseArea { id: hhClose; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.closeRequested() }
+    }
+  }
   // room: записка и своя вёрстка
   RoomNote {
     visible: root.room
@@ -275,7 +311,7 @@ BorderSurface {
 
   ColumnLayout {
     id: mainColumn
-    visible: !root.quest && !root.room
+    visible: !root.quest && !root.room && !root.handheld
     // Inset by the card border so the content doesn't paint over the card's
     // outer border.
     anchors.top: parent.top

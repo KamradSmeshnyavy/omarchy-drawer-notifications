@@ -66,7 +66,7 @@ Item {
 
   // drawer: настройки из ~/.config/omarchy/notify-style.json (Customizer → Окна → Уведомления):
   //   notifyStyle drawer|stock, notifyCorner top-right|top-left|top-center (stock — ещё bottom-left|bottom-right), notifyWidth, notifyMax (0 — все),
-  //   notifyCards flat|bordered|dotmatrix|rumda|nier|space|crt|modern|quest|room, notifyFollowBar, notifyAttach auto|attached|floating,
+  //   notifyCards flat|bordered|dotmatrix|rumda|nier|space|crt|modern|quest|room|handheld, notifyFollowBar, notifyAttach auto|attached|floating,
   //   notifyBackground / notifyAlpha / notifyRadius — когда не следуем бару.
   // drawer — тосты лежат в общей подложке (BarStyle.qml): прилипшей к бару и краю вогнутыми углами
   // (сплошной бар у края) или плавающей карточкой с отступом (прозрачный / «островной» бар).
@@ -91,6 +91,8 @@ Item {
   readonly property bool questCards: cardStyle === "quest"
   // room: записки на скотче (райс Cozy Room)
   readonly property bool roomCards: cardStyle === "room"
+  // handheld: перевёрнутые плашки экрана консоли (райс Handheld)
+  readonly property bool hhCards: cardStyle === "handheld"
   // пока идёт переход смены райса (Customizer scripts/rice-transition.sh пишет 1 / 0), тосты не показываются:
   // оверлей перехода не может лечь поверх слоёв, созданных после него
   FileView {
@@ -1326,6 +1328,7 @@ Item {
               modern: service.modernCards
               quest: service.questCards
               room: service.roomCards
+              handheld: service.hhCards
               implicitWidth: (service.drawerStyle || service.dotmatrixCards || service.sandCards) ? service.drawerWidth : Style.space(380)
               fontFamily: service.drawer.look.typeface === "profile" ? service.drawer.fontFamily
                 : service.shell && service.shell.bar ? service.shell.bar.fontFamily : ""
