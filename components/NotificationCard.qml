@@ -74,6 +74,11 @@ BorderSurface {
   // fantasy (райс Fantasy, свой): пузырь-реплика фэнтези-консоли — светлое поле с хвостиком-ступенькой снизу слева,
   // рядом спрайт героя; приложение и время — красным, текст — цветом фона палитры; срочное — красная рамка
   property bool fantasy: false
+  // angelos (райс AngelOS — порт angelOS by MixaDoDs, MIT): его же карточка (modules/notifications/NotificationCard.qml
+  // из ~/.local/share/omarchy-angelos/shell) — компактное окно «приложение.exe» с тающей полоской; сюда ей отдаётся
+  // объект как у его сервера уведомлений, закрыть / открыть — наши сигналы
+  property bool angelos: false
+  readonly property bool angReady: angelos && angLoader.status === Loader.Ready
   FxPal { id: fxp }
   HhPal { id: hhp }
   property bool hhBlink: true
@@ -123,16 +128,29 @@ BorderSurface {
   implicitWidth: Style.space(380)
   // Add vertical border insets so mainColumn (inset by border on top/left/right)
   // doesn't push content under the bottom edge.
-  implicitHeight: fantasy ? Math.max(84, fxCol.implicitHeight + 46) : handheld ? Math.max(70, hhCol.implicitHeight + 28) : room ? Math.max(84, roomCol.implicitHeight + 40) : quest ? Math.max(96, questCol.implicitHeight + 34) : mainColumn.implicitHeight + borderTop + borderBottom
+  implicitHeight: angReady ? angLoader.item.implicitHeight || angLoader.item.height : fantasy ? Math.max(84, fxCol.implicitHeight + 46) : handheld ? Math.max(70, hhCol.implicitHeight + 28) : room ? Math.max(84, roomCol.implicitHeight + 40) : quest ? Math.max(96, questCol.implicitHeight + 34) : mainColumn.implicitHeight + borderTop + borderBottom
   radius: cornerRadius
-  color: quest || room || handheld || fantasy ? "transparent" : retro ? Util.alpha(Commons.Color.background, 0.94) : hud ? Util.alpha(Commons.Color.background, 0.78) : nier ? "#d6cfb5" : dotmatrix ? DotMatrix.Palette.bg : sand ? Qt.tint(Commons.Color.accent, Qt.rgba(1, 1, 1, 0.45)) : (flat ? Util.alpha(Commons.Color.notifications.text, 0.06) : Commons.Color.notifications.background)
-  borderSpec: quest || room || handheld || fantasy ? Border.flat("transparent", 0) : retro ? Border.flat(Util.alpha(hudAcc, 0.45), 1) : hud ? Border.flat(Util.alpha(hudAcc, 0.35), 1) : nier ? Border.flat("#463f2e", 1) : dotmatrix
+  color: angReady || quest || room || handheld || fantasy ? "transparent" : retro ? Util.alpha(Commons.Color.background, 0.94) : hud ? Util.alpha(Commons.Color.background, 0.78) : nier ? "#d6cfb5" : dotmatrix ? DotMatrix.Palette.bg : sand ? Qt.tint(Commons.Color.accent, Qt.rgba(1, 1, 1, 0.45)) : (flat ? Util.alpha(Commons.Color.notifications.text, 0.06) : Commons.Color.notifications.background)
+  borderSpec: angReady || quest || room || handheld || fantasy ? Border.flat("transparent", 0) : retro ? Border.flat(Util.alpha(hudAcc, 0.45), 1) : hud ? Border.flat(Util.alpha(hudAcc, 0.35), 1) : nier ? Border.flat("#463f2e", 1) : dotmatrix
     ? Border.flat(hovered ? DotMatrix.Palette.muted : DotMatrix.Palette.line, 1)
     : sand ? Border.flat(hovered ? Qt.darker(Commons.Color.accent, 1.1) : Qt.tint(Commons.Color.accent, Qt.rgba(1, 1, 1, 0.22)), 2)
     : (flat ? ({ color: "transparent", widths: cardBorderSpec.widths, gradient: null }) : cardBorderSpec)
-  clip: !quest && !room && !handheld && !fantasy
+  clip: !angReady && !quest && !room && !handheld && !fantasy
 
   HoverHandler { id: hoverTracker }
+  // angelos: его карточка
+  Loader {
+    id: angLoader
+    active: root.angelos
+    width: parent.width
+    readonly property var note: ({
+      "id": root.timestamp, "appName": root.app, "summary": root.summary, "body": root.body, "image": root.image,
+      "appIcon": root.appIcon, "urgency": root.urgency, "actions": [], "expireTimeout": -1, "hasInlineReply": false,
+      "hints": ({}), "_close": function() { root.closeRequested() }, "_open": function() { root.cardClicked() }
+    })
+    Component.onCompleted: if (active) setSource("file://" + Quickshell.env("HOME") + "/.local/share/omarchy-angelos/shell/modules/notifications/NotificationCard.qml", { "notification": note })
+    onActiveChanged: if (active && !item) setSource("file://" + Quickshell.env("HOME") + "/.local/share/omarchy-angelos/shell/modules/notifications/NotificationCard.qml", { "notification": note })
+  }
   // fantasy: пузырь-реплика
   Item {
     visible: root.fantasy
@@ -347,7 +365,7 @@ BorderSurface {
 
   ColumnLayout {
     id: mainColumn
-    visible: !root.quest && !root.room && !root.handheld && !root.fantasy
+    visible: !root.angReady && !root.quest && !root.room && !root.handheld && !root.fantasy
     // Inset by the card border so the content doesn't paint over the card's
     // outer border.
     anchors.top: parent.top
