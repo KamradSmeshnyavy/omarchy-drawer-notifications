@@ -46,8 +46,11 @@ BorderSurface {
   // space (по мотивам стиля Space из elifouts/Dotfiles, GPL-3.0): плашка HUD — фон темы 78 %, рамка акцентом 35 %,
   // черта 2 px акцентом слева, уголки 7 px; шапка «NOTICE // ПРИЛОЖЕНИЕ», время и ✕ капсом вразрядку.
   property bool hud: false
+  // mono (райс Mono, по мотивам agridyne/dotfiles-dt — своё): та же HUD-шапка, но остров его панелей — тёмная плитка
+  // #1e1e20, стальные полосы 3 px сверху и снизу вместо уголков и черты слева, белый вместо акцента
+  property bool mono: false
   readonly property string hudFont: Qt.fontFamilies().indexOf("JetBrainsMono Nerd Font") !== -1 ? "JetBrainsMono Nerd Font" : "monospace"
-  readonly property color hudAcc: urgency === 2 ? Commons.Color.urgent : Commons.Color.accent
+  readonly property color hudAcc: mono ? "#f2f2f3" : urgency === 2 ? Commons.Color.urgent : Commons.Color.accent
   // crt (по мотивам стиля Retro из elifouts/Dotfiles, GPL-3.0; retro/notify-default.png): фон темы, рамка 1 px цветом
   // трубки на 45 %, Terminess, внизу «ПРИЛОЖЕНИЕ · ВРЕМЯ» тускло и полоска 3 px акцентом, тающая за 6 с (под мышью — стоит).
   property bool retro: false
@@ -130,8 +133,8 @@ BorderSurface {
   // doesn't push content under the bottom edge.
   implicitHeight: angReady ? angLoader.item.implicitHeight || angLoader.item.height : fantasy ? Math.max(84, fxCol.implicitHeight + 46) : handheld ? Math.max(70, hhCol.implicitHeight + 28) : room ? Math.max(84, roomCol.implicitHeight + 40) : quest ? Math.max(96, questCol.implicitHeight + 34) : mainColumn.implicitHeight + borderTop + borderBottom
   radius: cornerRadius
-  color: angReady || quest || room || handheld || fantasy ? "transparent" : retro ? Util.alpha(Commons.Color.background, 0.94) : hud ? Util.alpha(Commons.Color.background, 0.78) : nier ? "#d6cfb5" : dotmatrix ? DotMatrix.Palette.bg : sand ? Qt.tint(Commons.Color.accent, Qt.rgba(1, 1, 1, 0.45)) : (flat ? Util.alpha(Commons.Color.notifications.text, 0.06) : Commons.Color.notifications.background)
-  borderSpec: angReady || quest || room || handheld || fantasy ? Border.flat("transparent", 0) : retro ? Border.flat(Util.alpha(hudAcc, 0.45), 1) : hud ? Border.flat(Util.alpha(hudAcc, 0.35), 1) : nier ? Border.flat("#463f2e", 1) : dotmatrix
+  color: angReady || quest || room || handheld || fantasy ? "transparent" : mono ? Qt.rgba(0.118, 0.118, 0.125, 0.95) : retro ? Util.alpha(Commons.Color.background, 0.94) : hud ? Util.alpha(Commons.Color.background, 0.78) : nier ? "#d6cfb5" : dotmatrix ? DotMatrix.Palette.bg : sand ? Qt.tint(Commons.Color.accent, Qt.rgba(1, 1, 1, 0.45)) : (flat ? Util.alpha(Commons.Color.notifications.text, 0.06) : Commons.Color.notifications.background)
+  borderSpec: angReady || quest || room || handheld || fantasy ? Border.flat("transparent", 0) : mono ? Border.flat(Qt.rgba(1, 1, 1, urgency === 2 ? 0.6 : 0.1), 1) : retro ? Border.flat(Util.alpha(hudAcc, 0.45), 1) : hud ? Border.flat(Util.alpha(hudAcc, 0.35), 1) : nier ? Border.flat("#463f2e", 1) : dotmatrix
     ? Border.flat(hovered ? DotMatrix.Palette.muted : DotMatrix.Palette.line, 1)
     : sand ? Border.flat(hovered ? Qt.darker(Commons.Color.accent, 1.1) : Qt.tint(Commons.Color.accent, Qt.rgba(1, 1, 1, 0.22)), 2)
     : (flat ? ({ color: "transparent", widths: cardBorderSpec.widths, gradient: null }) : cardBorderSpec)
@@ -336,9 +339,11 @@ BorderSurface {
   // crt: полоска-таймер акцентом внизу
   Rectangle { visible: root.retro; x: root.modern ? 22 : 10; y: root.height - (root.modern ? 10 : 8); width: (root.width - (root.modern ? 44 : 20)) * root.retroLeft; height: 3; radius: root.modern ? 1.5 : 0; color: root.hudAcc; z: 5 }
   // space: черта акцентом слева и уголки
-  Rectangle { visible: root.hud; x: 0; y: 7; width: 2; height: root.height - 7; color: root.hudAcc; z: 5 }
+  Rectangle { visible: root.hud && !root.mono; x: 0; y: 7; width: 2; height: root.height - 7; color: root.hudAcc; z: 5 }
+  Rectangle { visible: root.mono; x: 0; y: 0; width: root.width; height: 3; color: "#1f4163"; z: 5 }
+  Rectangle { visible: root.mono; x: 0; y: root.height - 3; width: root.width; height: 3; color: "#1f4163"; z: 5 }
   Repeater {
-    model: root.hud ? 4 : 0
+    model: root.hud && !root.mono ? 4 : 0
     Item {
       required property int index
       z: 6

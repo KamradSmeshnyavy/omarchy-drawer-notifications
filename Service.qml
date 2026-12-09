@@ -85,6 +85,8 @@ Item {
   readonly property bool nierCards: cardStyle === "nier"
   // space: плашки HUD из стиля Space (elifouts/Dotfiles)
   readonly property bool spaceCards: cardStyle === "space"
+  // mono: остров райса Mono с HUD-шапкой (agridyne/dotfiles-dt)
+  readonly property bool monoCards: cardStyle === "mono"
   // crt: рамка цветом трубки и тающая полоска из стиля Retro (elifouts/Dotfiles)
   readonly property bool crtCards: cardStyle === "crt"
   // quest: окна-диалоги ролевой игры (райс Quest)
@@ -1327,7 +1329,8 @@ Item {
               dotmatrix: service.dotmatrixCards
               sand: service.sandCards
               nier: service.nierCards
-              hud: service.spaceCards
+              hud: service.spaceCards || service.monoCards
+              mono: service.monoCards
               retro: service.crtCards || service.modernCards
               modern: service.modernCards
               quest: service.questCards
