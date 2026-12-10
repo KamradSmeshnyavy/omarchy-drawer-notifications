@@ -81,7 +81,13 @@ BorderSurface {
   // из ~/.local/share/omarchy-angelos/shell) — компактное окно «приложение.exe» с тающей полоской; сюда ей отдаётся
   // объект как у его сервера уведомлений, закрыть / открыть — наши сигналы
   property bool angelos: false
-  readonly property bool angReady: angelos && angLoader.status === Loader.Ready
+  // bruteon (райс Bruteon — оболочка Darkkal44, GPL-3.0): его карточка (адаптер applets/notifications/BruteCard.qml в
+  // ~/.local/share/omarchy-bruteon/shell) — клавиша с жёсткой тенью, значок в плитке, тающая полоска; тот же мост, что у angelos
+  property bool bruteon: false
+  readonly property string riceCardUrl: "file://" + Quickshell.env("HOME") + (bruteon
+    ? "/.local/share/omarchy-bruteon/shell/applets/notifications/BruteCard.qml"
+    : "/.local/share/omarchy-angelos/shell/modules/notifications/NotificationCard.qml")
+  readonly property bool angReady: (angelos || bruteon) && angLoader.status === Loader.Ready
   FxPal { id: fxp }
   HhPal { id: hhp }
   property bool hhBlink: true
@@ -144,15 +150,15 @@ BorderSurface {
   // angelos: его карточка
   Loader {
     id: angLoader
-    active: root.angelos
+    active: root.angelos || root.bruteon
     width: parent.width
     readonly property var note: ({
       "id": root.timestamp, "appName": root.app, "summary": root.summary, "body": root.body, "image": root.image,
       "appIcon": root.appIcon, "urgency": root.urgency, "actions": [], "expireTimeout": -1, "hasInlineReply": false,
       "hints": ({}), "_close": function() { root.closeRequested() }, "_open": function() { root.cardClicked() }
     })
-    Component.onCompleted: if (active) setSource("file://" + Quickshell.env("HOME") + "/.local/share/omarchy-angelos/shell/modules/notifications/NotificationCard.qml", { "notification": note })
-    onActiveChanged: if (active && !item) setSource("file://" + Quickshell.env("HOME") + "/.local/share/omarchy-angelos/shell/modules/notifications/NotificationCard.qml", { "notification": note })
+    Component.onCompleted: if (active) setSource(root.riceCardUrl, { "notification": note })
+    onActiveChanged: if (active && !item) setSource(root.riceCardUrl, { "notification": note })
   }
   // fantasy: пузырь-реплика
   Item {
