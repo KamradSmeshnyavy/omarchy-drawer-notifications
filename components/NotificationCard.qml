@@ -84,10 +84,12 @@ BorderSurface {
   // bruteon (райс Bruteon — оболочка Darkkal44, GPL-3.0): его карточка (адаптер applets/notifications/BruteCard.qml в
   // ~/.local/share/omarchy-bruteon/shell) — клавиша с жёсткой тенью, значок в плитке, тающая полоска; тот же мост, что у angelos
   property bool bruteon: false
-  readonly property string riceCardUrl: "file://" + Quickshell.env("HOME") + (bruteon
+  // wired (райс Wired, своё): карточка как на дашборде Wired — WiredCard.qml рядом, тот же мост
+  property bool wired: false
+  readonly property string riceCardUrl: wired ? Qt.resolvedUrl("WiredCard.qml") : "file://" + Quickshell.env("HOME") + (bruteon
     ? "/.local/share/omarchy-bruteon/shell/applets/notifications/BruteCard.qml"
     : "/.local/share/omarchy-angelos/shell/modules/notifications/NotificationCard.qml")
-  readonly property bool angReady: (angelos || bruteon) && angLoader.status === Loader.Ready
+  readonly property bool angReady: (angelos || bruteon || wired) && angLoader.status === Loader.Ready
   FxPal { id: fxp }
   HhPal { id: hhp }
   property bool hhBlink: true
@@ -150,7 +152,7 @@ BorderSurface {
   // angelos: его карточка
   Loader {
     id: angLoader
-    active: root.angelos || root.bruteon
+    active: root.angelos || root.bruteon || root.wired
     width: parent.width
     readonly property var note: ({
       "id": root.timestamp, "appName": root.app, "summary": root.summary, "body": root.body, "image": root.image,
