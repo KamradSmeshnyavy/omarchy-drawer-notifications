@@ -66,7 +66,7 @@ Item {
 
   // drawer: настройки из ~/.config/omarchy/notify-style.json (Customizer → Окна → Уведомления):
   //   notifyStyle drawer|stock, notifyCorner top-right|top-left|top-center (stock — ещё bottom-left|bottom-right), notifyWidth, notifyMax (0 — все),
-  //   notifyCards flat|bordered|dotmatrix|rumda|nier|space|crt|modern|quest|room|handheld|fantasy|angelos|bruteon|wired, notifyFollowBar, notifyAttach auto|attached|floating,
+  //   notifyCards flat|bordered|dotmatrix|rumda|nier|space|crt|modern|quest|room|handheld|fantasy|angelos|bruteon|wired|hex, notifyFollowBar, notifyAttach auto|attached|floating,
   //   notifyBackground / notifyAlpha / notifyRadius — когда не следуем бару.
   // drawer — тосты лежат в общей подложке (BarStyle.qml): прилипшей к бару и краю вогнутыми углами
   // (сплошной бар у края) или плавающей карточкой с отступом (прозрачный / «островной» бар).
@@ -103,6 +103,8 @@ Item {
   readonly property bool bruteCards: cardStyle === "bruteon"
   // wired: карточка райса Wired (components/WiredCard.qml)
   readonly property bool wiredCards: cardStyle === "wired"
+  // hex: записи журнала райса HEX, вплотную друг к другу (components/HxCard.qml)
+  readonly property bool hexCards: cardStyle === "hex"
   // пока идёт переход смены райса (Customizer scripts/rice-transition.sh пишет 1 / 0), тосты не показываются:
   // оверлей перехода не может лечь поверх слоёв, созданных после него
   FileView {
@@ -1261,7 +1263,7 @@ Item {
         y: service.drawerStyle ? popupWindow.bodyY + service.drawerPad
           : service.drawerCorner.indexOf("bottom") === 0 ? popupWindow.height - height - popupWindow.popupPlacement.margins.bottom
           : popupWindow.popupPlacement.margins.top
-        spacing: Style.space(8)
+        spacing: service.hexCards ? -1 : Style.space(8)
 
         Repeater {
           model: popupModel
@@ -1289,6 +1291,7 @@ Item {
             // drawer: не больше notifyMax тостов сразу (новые — сверху; остальные ждут своей очереди).
             visible: !service.drawerStyle || service.drawerMax === 0 || index < service.drawerMax
             implicitHeight: card.implicitHeight
+            z: service.hexCards && urgency === 2 ? 1 : 0   // hex: записи делят рамку — у срочной она поверх соседней
 
             readonly property real lifetime: service.durationFor(cardSlot.urgency, cardSlot.expireTimeout)
             property real remainingLifetime: 1.0
@@ -1344,7 +1347,8 @@ Item {
               angelos: service.angCards
               bruteon: service.bruteCards
               wired: service.wiredCards
-              implicitWidth: (service.drawerStyle || service.dotmatrixCards || service.sandCards) ? service.drawerWidth : Style.space(380)
+              hex: service.hexCards
+              implicitWidth: (service.drawerStyle || service.dotmatrixCards || service.sandCards || service.hexCards) ? service.drawerWidth : Style.space(380)
               fontFamily: service.drawer.look.typeface === "profile" ? service.drawer.fontFamily
                 : service.shell && service.shell.bar ? service.shell.bar.fontFamily : ""
               glyph: cardSlot.glyph

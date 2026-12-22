@@ -86,10 +86,12 @@ BorderSurface {
   property bool bruteon: false
   // wired (райс Wired, своё): карточка как на дашборде Wired — WiredCard.qml рядом, тот же мост
   property bool wired: false
-  readonly property string riceCardUrl: wired ? Qt.resolvedUrl("WiredCard.qml") : "file://" + Quickshell.env("HOME") + (bruteon
+  // hex (райс HEX, свой): запись журнала «[+] 23:41 telegram: …» — HxCard.qml рядом, тот же мост
+  property bool hex: false
+  readonly property string riceCardUrl: hex ? Qt.resolvedUrl("HxCard.qml") : wired ? Qt.resolvedUrl("WiredCard.qml") : "file://" + Quickshell.env("HOME") + (bruteon
     ? "/.local/share/omarchy-bruteon/shell/applets/notifications/BruteCard.qml"
     : "/.local/share/omarchy-angelos/shell/modules/notifications/NotificationCard.qml")
-  readonly property bool angReady: (angelos || bruteon || wired) && angLoader.status === Loader.Ready
+  readonly property bool angReady: (angelos || bruteon || wired || hex) && angLoader.status === Loader.Ready
   FxPal { id: fxp }
   HhPal { id: hhp }
   property bool hhBlink: true
@@ -152,7 +154,7 @@ BorderSurface {
   // angelos: его карточка
   Loader {
     id: angLoader
-    active: root.angelos || root.bruteon || root.wired
+    active: root.angelos || root.bruteon || root.wired || root.hex
     width: parent.width
     readonly property var note: ({
       "id": root.timestamp, "appName": root.app, "summary": root.summary, "body": root.body, "image": root.image,
