@@ -58,10 +58,10 @@ BorderSurface {
   // строкой «приложение · время» и тающей полоской, но шрифт Code New Roman и скругления стиля
   property bool modern: false
   readonly property string retroFont: modern ? (Qt.fontFamilies().indexOf("CodeNewRoman Nerd Font Propo") !== -1 ? "CodeNewRoman Nerd Font Propo" : "JetBrainsMono Nerd Font")
-    : Qt.fontFamilies().indexOf("Terminess Nerd Font Mono") !== -1 ? "Terminess Nerd Font Mono" : "monospace"
+    : ["DotMatrix Term", "Terminess Nerd Font Mono"].find(f => Qt.fontFamilies().indexOf(f) !== -1) || "monospace"
   property real retroLeft: 1
   NumberAnimation on retroLeft { running: root.retro; paused: running && root.hovered; to: 0; duration: 6000 }
-  readonly property string sandFont: Qt.fontFamilies().indexOf("Terminess Nerd Font") !== -1 ? "Terminess Nerd Font" : "monospace"
+  readonly property string sandFont: ["DotMatrix Term", "Terminess Nerd Font"].find(f => Qt.fontFamilies().indexOf(f) !== -1) || "monospace"
   // quest (райс Quest, свой): окно-диалог ролевой игры — QuestWin, слева портрет в рамке (значок приложения, без него —
   // герой), сверху «ПРИЛОЖЕНИЕ · ВРЕМЯ» золотом курсора, заголовок, текст печатается по букве, в конце мигает ▼;
   // critical — рамка красным. Своя вёрстка вместо mainColumn.
