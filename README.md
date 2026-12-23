@@ -63,6 +63,8 @@ Your settings stay in `~/.config/omarchy/notify-style.json`, `~/.config/omarchy/
 
 `"notifyCards": "modern"` — cards after the Modern style of [elifouts/Dotfiles](https://github.com/elifouts/Dotfiles) (GPL-3.0): an accent-bordered card, the summary, the body, «app · time» and a fading progress line; Code New Roman. With `notifyStyle: stock` the corner can also be `bottom-left` / `bottom-right` (Modern and Space use bottom-left).
 
+**Caelestia rice:** while its bar is running, the toasts are drawn by the Caelestia shell itself; the server, Do Not Disturb, history and files stay in this plugin. Nothing to configure — another rice brings these cards back.
+
 **Style tokens.** `~/.config/omarchy/style.json` (written by
 [omarchy-customizer](https://github.com/KamradSmeshnyavy/omarchy-customizer) → Presets → Style) tunes the panels on top
 of the bar: `elevation` 0–2 (shadows), `motion` (animation speed multiplier, 0 — none), `material`

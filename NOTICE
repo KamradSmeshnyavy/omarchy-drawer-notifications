@@ -12,3 +12,6 @@ Third-party attributions for kamradsmeshnyavy.notifications:
 
 - Modern notification cards (`notifyCards: "modern"`): own code, design after the Modern style of
   elifouts/Dotfiles (https://github.com/elifouts/Dotfiles), GPL-3.0.
+
+- Caelestia rice (`CaeDraws.qml`): own code; the hand-over protocol (claim file, "headless popups") follows
+  omacale (https://github.com/AyushKr2003/omacale), GPL-3.0. The toasts themselves are drawn by the rice, not here.

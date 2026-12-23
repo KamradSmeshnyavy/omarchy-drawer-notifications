@@ -47,6 +47,8 @@ omarchy restart shell
 
 `"notifyCards": "modern"` — карточки по мотивам стиля Modern из [elifouts/Dotfiles](https://github.com/elifouts/Dotfiles) (GPL-3.0): рамка акцентом, заголовок, текст, «приложение · время» и тающая полоска; Code New Roman. При `notifyStyle: stock` угол может быть и `bottom-left` / `bottom-right` (у Modern и Space — снизу слева).
 
+**Райс Caelestia:** пока работает его бар, тосты рисует сама оболочка Caelestia; сервер, «Не беспокоить», история и файлы остаются в этом плагине. Настраивать нечего — с другим райсом карточки возвращаются.
+
 Правки стоковых файлов помечены `// drawer:`.
 
 **Токены стиля.** `~/.config/omarchy/style.json` (пишет
