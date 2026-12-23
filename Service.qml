@@ -1058,6 +1058,24 @@ Item {
       return hit ? "ok" : "none"
     }
 
+    // caelestia: его оболочка обращается к одному тосту по ключу (имя файла тоста) и ставит отсчёт на паузу
+    function caelestiaPopups(): string { return caeDraws.marker }
+    function popupsHidden(): string { return caeDraws.draws ? "yes" : "no" }
+    function pause(): string { caeDraws.setPaused(true); return "ok" }
+    function resume(): string { caeDraws.setPaused(false); return "ok" }
+    function dismissKey(key: string): string {
+      var i = caeDraws.indexOfKey(key)
+      if (i < 0) return "none"
+      service.dismissPopup(i)
+      return "ok"
+    }
+    function invokeKey(key: string): string {
+      var i = caeDraws.indexOfKey(key)
+      if (i < 0) return "none"
+      service.invokePopupDefault(i)
+      return "ok"
+    }
+
     function ping(): string { return "ok" }
   }
 
@@ -1084,8 +1102,10 @@ Item {
   // keyboard focus — popups are passive surfaces and must never steal input
   // from the focused application.
 
+  // caelestia: пока тосты рисует оболочка Caelestia, у этого окна нет экранов (CaeDraws.qml)
+  CaeDraws { id: caeDraws; service: service }
   Variants {
-    model: Quickshell.screens
+    model: caeDraws.draws ? [] : Quickshell.screens
 
     PanelWindow {
       id: popupWindow
